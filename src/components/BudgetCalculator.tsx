@@ -60,6 +60,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
     const [generatedReport, setGeneratedReport] = useState<GeneratedReport | null>(null);
     const [showBooking, setShowBooking] = useState(false);
     const [isQualified, setIsQualified] = useState(true);
+    const [showCtaPopup, setShowCtaPopup] = useState(false);
 
     // Educational Modal State
     const [viewingArticle, setViewingArticle] = useState<Article | null>(null);
@@ -104,6 +105,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
         }
         setGeneratedReport(null); // Reset report on change
         setShowBooking(false);
+        setShowCtaPopup(false);
     };
 
     const handleCalculateClick = () => {
@@ -217,6 +219,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
             setIsAnalyzing(true);
             setGeneratedReport(null);
             setShowBooking(false);
+            setShowCtaPopup(false);
 
             // Generate Report (Note already generated, but report object needed for UI)
             setTimeout(() => {
@@ -235,6 +238,21 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
             setModalError(`System Error: ${fatalError.message}`);
         }
     }
+
+    // Delayed CTA Popup Logic
+    useEffect(() => {
+        let timeoutId: ReturnType<typeof setTimeout>;
+        if (generatedReport && !showCtaPopup) {
+            timeoutId = setTimeout(() => {
+                setShowCtaPopup(true);
+            }, 5000);
+        }
+        return () => {
+            if (timeoutId) {
+                clearTimeout(timeoutId);
+            }
+        };
+    }, [generatedReport, showCtaPopup]);
 
     // Debounced Autocomplete
     useEffect(() => {
@@ -853,7 +871,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                             </div>
                                         </div>
 
-                                        {!showBooking && (
+                                        {!showCtaPopup && !showBooking && (
                                             <>
                                                 <div className="bg-blue-50/50 p-6 rounded-2xl mb-6">
                                                     <p className="text-sm text-zinc-700 leading-relaxed font-medium">
@@ -863,7 +881,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
 
                                                 {isQualified ? (
                                                     <button
-                                                        onClick={() => setShowBooking(true)}
+                                                        onClick={() => setShowCtaPopup(true)}
                                                         className={`w-full py-4 rounded-xl font-bold text-white shadow-lg flex items-center justify-center gap-2 transition-transform hover:scale-[1.02] active:scale-[0.98] ${generatedReport.urgency === 'high'
                                                             ? 'bg-gradient-to-r from-orange-500 to-red-600 shadow-orange-500/30'
                                                             : 'bg-slate-900 hover:bg-slate-800 shadow-slate-900/20'
@@ -883,37 +901,6 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                         )}
                                     </motion.div>
                                 ) : null}
-                            </AnimatePresence>
-
-                            {/* Booking Widget (Outside Report Card) */}
-                            <AnimatePresence>
-                                {showBooking && generatedReport && (
-                                    <motion.div
-                                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                                        className="bg-white rounded-3xl border border-zinc-200 shadow-xl overflow-hidden mt-6"
-                                    >
-                                        <div className="bg-zinc-50 p-8 text-center border-b border-zinc-100">
-                                            <div className="inline-flex items-center justify-center p-3 bg-green-100 text-green-700 rounded-full mb-4 shadow-sm">
-                                                <CheckCircle size={24} />
-                                            </div>
-                                            <h4 className="font-serif text-2xl font-bold text-slate-900 mb-2">Great! Here's our live calendar.</h4>
-                                            <p className="text-zinc-600 max-w-md mx-auto">
-                                                Select a time below to book your free call to discuss <strong>{generatedReport.bookingTopic}</strong>.
-                                            </p>
-                                        </div>
-                                        <div className="w-full relative min-h-[700px]">
-                                            <iframe
-                                                src={`https://api.leadconnectorhq.com/widget/booking/${client.bookingWidgetId}`}
-                                                style={{ width: '100%', border: 'none', minHeight: '700px', overflow: 'hidden' }}
-                                                scrolling="yes"
-                                                id={`booking-widget-${client.bookingWidgetId}`}
-                                            />
-                                        </div>
-                                        <script src="https://link.msgsndr.com/js/form_embed.js" type="text/javascript"></script>
-                                    </motion.div>
-                                )}
                             </AnimatePresence>
                         </>
                     ) : (
@@ -939,6 +926,56 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                     This calculator is for educational and illustrative purposes only. All figures provided are estimates based on market averages and do not represent a final bid or binding offer. Actual construction costs may vary significantly due to site conditions, material volatility, design complexity, and other unforeseen factors or "hidden costs" not accounted for in this preliminary analysis. This tool is designed to help you assess budget realism and identify next steps, not to guarantee a specific price.
                 </p>
             </div>
+
+            {/* Booking Widget (Now inside an absolute full-screen Popup Modal) */}
+            <AnimatePresence>
+                {showCtaPopup && generatedReport && (
+                    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+                        {/* Backdrop */}
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowCtaPopup(false)}
+                            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+                        />
+
+                        {/* Modal Content - Booking Widget */}
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            className="bg-white z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl relative flex flex-col"
+                        >
+                            <button
+                                onClick={() => setShowCtaPopup(false)}
+                                className="absolute top-4 right-4 p-2 bg-zinc-100 rounded-full hover:bg-zinc-200 text-zinc-600 transition-colors z-[130]"
+                            >
+                                <X size={18} />
+                            </button>
+
+                            <div className="bg-zinc-50 p-8 text-center border-b border-zinc-100 shrink-0">
+                                <div className="inline-flex items-center justify-center p-3 bg-green-100 text-green-700 rounded-full mb-4 shadow-sm">
+                                    <CheckCircle size={24} />
+                                </div>
+                                <h4 className="font-serif text-2xl font-bold text-slate-900 mb-2">{generatedReport.cta.text}</h4>
+                                <p className="text-zinc-600 max-w-md mx-auto">
+                                    Select a time below to book your free call to discuss <strong>{generatedReport.bookingTopic}</strong>.
+                                </p>
+                            </div>
+                            <div className="w-full relative min-h-[500px]">
+                                <iframe
+                                    src={`https://api.leadconnectorhq.com/widget/booking/${client.bookingWidgetId}`}
+                                    style={{ width: '100%', border: 'none', minHeight: '600px', overflow: 'hidden' }}
+                                    scrolling="yes"
+                                    id={`booking-widget-${client.bookingWidgetId}`}
+                                />
+                            </div>
+                            <script src="https://link.msgsndr.com/js/form_embed.js" type="text/javascript"></script>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
 
             {/* Lead Capture Modal */}
             <AnimatePresence>
