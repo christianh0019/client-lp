@@ -61,6 +61,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
     const [showBooking, setShowBooking] = useState(false);
     const [isQualified, setIsQualified] = useState(true);
     const [showCtaPopup, setShowCtaPopup] = useState(false);
+    const [hasAutoPromptedPopup, setHasAutoPromptedPopup] = useState(false);
 
     // Educational Modal State
     const [viewingArticle, setViewingArticle] = useState<Article | null>(null);
@@ -106,6 +107,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
         setGeneratedReport(null); // Reset report on change
         setShowBooking(false);
         setShowCtaPopup(false);
+        setHasAutoPromptedPopup(false);
     };
 
     const handleCalculateClick = () => {
@@ -220,6 +222,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
             setGeneratedReport(null);
             setShowBooking(false);
             setShowCtaPopup(false);
+            setHasAutoPromptedPopup(false);
 
             // Generate Report (Note already generated, but report object needed for UI)
             setTimeout(() => {
@@ -242,9 +245,10 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
     // Delayed CTA Popup Logic
     useEffect(() => {
         let timeoutId: ReturnType<typeof setTimeout>;
-        if (generatedReport && !showCtaPopup) {
+        if (generatedReport && !hasAutoPromptedPopup) {
             timeoutId = setTimeout(() => {
                 setShowCtaPopup(true);
+                setHasAutoPromptedPopup(true);
             }, 5000);
         }
         return () => {
@@ -252,7 +256,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                 clearTimeout(timeoutId);
             }
         };
-    }, [generatedReport, showCtaPopup]);
+    }, [generatedReport, hasAutoPromptedPopup]);
 
     // Debounced Autocomplete
     useEffect(() => {
