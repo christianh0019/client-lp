@@ -7,6 +7,8 @@ export interface BudgetBreakdown {
     softCostEstimate: number;
     hardConstructionBudget: number;
     hardCostPerSqFt: number;
+    basementCost: number;
+    aboveGroundSqFt: number;
 }
 
 export type FeasibilityStatus = 'Unrealistic' | 'Tight' | 'Comfortable' | 'Luxury';
@@ -24,27 +26,35 @@ export const calculateBudgetBreakdown = (
     totalBudget: number,
     landCost: number,
     sqFt: number,
-    _inputs: SoftCostInputs
+    _inputs: SoftCostInputs,
+    basementSqFt: number = 0
 ): BudgetBreakdown => {
     // 1. Deduct Land
     const budgetAfterLand = Math.max(0, totalBudget - landCost);
 
     // 2. Override for Test Branch: NO SOFT COSTS
     // All money (after land) goes to hard construction.
-
-    // Calculate
-    const hardConstructionBudget = budgetAfterLand;
     const softCostEstimate = 0;
+    const hardConstructionBudget = budgetAfterLand;
 
-    // 3. Per Sq Ft
-    const hardCostPerSqFt = sqFt > 0 ? hardConstructionBudget / sqFt : 0;
+    // Calculate Basement Cost
+    const basementCost = basementSqFt * 70;
+    const aboveGroundSqFt = Math.max(0, sqFt - basementSqFt);
+
+    // Hard Budget less basement cost
+    const remainingHardBudget = hardConstructionBudget - basementCost;
+
+    // 3. Per Sq Ft (for above-ground living space)
+    const hardCostPerSqFt = aboveGroundSqFt > 0 ? remainingHardBudget / aboveGroundSqFt : 0;
 
     return {
         totalBudget,
         landCost,
         softCostEstimate,
         hardConstructionBudget,
-        hardCostPerSqFt
+        hardCostPerSqFt,
+        basementCost,
+        aboveGroundSqFt
     };
 };
 

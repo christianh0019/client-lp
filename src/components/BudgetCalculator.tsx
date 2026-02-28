@@ -36,6 +36,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
     const [hasEngineering, setHasEngineering] = useState<boolean | null>(null);
     const [hasUtilities, setHasUtilities] = useState<boolean | null>(null);
     const [hasLand, setHasLand] = useState<boolean | null>(null);
+    const [wantsBasement, setWantsBasement] = useState<boolean | null>(null);
+    const [basementSqFt, setBasementSqFt] = useState<number>(0);
     const [city, setCity] = useState('');
     const [marketData, setMarketData] = useState<MarketData | null>(null);
 
@@ -74,7 +76,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
             hasPlans: hasPlans === true,
             hasEngineering: hasEngineering === true,
             hasUtilities: hasUtilities === true
-        }
+        },
+        wantsBasement ? basementSqFt : 0
     );
 
     // Calculate Feasibility
@@ -164,7 +167,9 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                     hasEngineering: hasEngineering === true,
                     city,
                     name,
-                    targetSqFt: targetSqFt ?? 0
+                    targetSqFt: targetSqFt ?? 0,
+                    wantsBasement,
+                    basementSqFt: wantsBasement ? basementSqFt : 0
                 }
             };
 
@@ -191,6 +196,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                     landOwned: hasLand,
                     landCost: !hasLand ? landCost : 0,
                     targetSqFt,
+                    wantsBasement,
+                    basementSqFt: wantsBasement ? basementSqFt : 0,
                     softCosts: { hasPlans, hasEngineering, hasUtilities },
                     breakdown,
                     feasibility
@@ -621,7 +628,12 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                             type="range"
                                             min={1000} max={10000} step={50}
                                             value={targetSqFt ?? 3000}
-                                            onChange={(e) => { setTargetSqFt(Number(e.target.value)); setIsCalculated(false); }}
+                                            onChange={(e) => {
+                                                const val = Number(e.target.value);
+                                                setTargetSqFt(val);
+                                                setBasementSqFt(prev => Math.min(prev, val));
+                                                setIsCalculated(false);
+                                            }}
                                             className={`w-full h-2 rounded-lg appearance-none cursor-pointer ${targetSqFt ? 'bg-zinc-200 accent-slate-900' : 'bg-zinc-100 accent-zinc-300'}`}
                                         />
                                         {/* Visualizer Helper */}
@@ -638,6 +650,42 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                             )}
                                         </div>
                                     </div>
+
+                                    {/* Basement Option - Step 5 */}
+                                    <div className="space-y-4 pt-6 border-t border-zinc-100">
+                                        <div className="flex justify-between items-center">
+                                            <div className="flex items-center gap-2">
+                                                <label className="text-xs uppercase tracking-widest text-zinc-500">Will this home have a finished basement?</label>
+                                            </div>
+                                            <div className="flex gap-2">
+                                                <button onClick={() => { setWantsBasement(true); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${wantsBasement === true ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>Yes</button>
+                                                <button onClick={() => { setWantsBasement(false); setBasementSqFt(0); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${wantsBasement === false ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>No</button>
+                                            </div>
+                                        </div>
+
+                                        <AnimatePresence>
+                                            {wantsBasement === true && targetSqFt !== null && (
+                                                <motion.div
+                                                    initial={{ height: 0, opacity: 0 }}
+                                                    animate={{ height: 'auto', opacity: 1 }}
+                                                    exit={{ height: 0, opacity: 0 }}
+                                                    className="overflow-hidden space-y-4 pt-4"
+                                                >
+                                                    <div className="flex justify-between items-center">
+                                                        <label className="text-xs uppercase tracking-widest text-zinc-500">Allocated Basement Size</label>
+                                                        <span className="text-xl font-serif text-zinc-900 font-bold animate-in fade-in">{basementSqFt.toLocaleString()} sq ft</span>
+                                                    </div>
+                                                    <input
+                                                        type="range"
+                                                        min={0} max={targetSqFt} step={50}
+                                                        value={basementSqFt}
+                                                        onChange={(e) => { setBasementSqFt(Number(e.target.value)); setIsCalculated(false); }}
+                                                        className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-zinc-200 accent-slate-900"
+                                                    />
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
+                                    </div>
                                 </motion.div>
                             )}
                         </AnimatePresence>
@@ -647,7 +695,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                             {/* Validation / Progress Logic */}
                             {(() => {
                                 let completed = 0;
-                                let total = 6; // Market, LandStatus, Plans, Utilities, Budget, Size
+                                let total = 7; // Market, LandStatus, Plans, Utilities, Budget, Size, Basement
                                 if (hasLand === false) total += 1; // Land Cost Slider
                                 if (hasPlans) total += 1;
 
@@ -659,6 +707,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                 if (hasUtilities !== null) completed++;
                                 if (totalBudget !== null) completed++;
                                 if (targetSqFt !== null) completed++;
+                                if (wantsBasement !== null) completed++;
 
                                 const progress = Math.min(100, Math.round((completed / total) * 100));
                                 const isFormComplete = progress === 100;
@@ -740,6 +789,14 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                                 <span className="font-mono text-sm font-bold">({formatCurrency(breakdown.landCost)})</span>
                                             </div>
                                         )}
+                                        {wantsBasement && breakdown.basementCost > 0 && (
+                                            <div className="flex justify-between items-center text-red-500 px-4 bg-red-50/50 py-1 rounded-lg">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs uppercase tracking-widest">- Basement Buildout</span>
+                                                </div>
+                                                <span className="font-mono text-sm font-bold">({formatCurrency(breakdown.basementCost)})</span>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Result: Hard Cost */}
@@ -798,7 +855,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                             </div>
                                             <h2 className={`text-6xl font-bold mt-2 ${feasibility.color} transition-colors duration-500`}>
                                                 ${Math.round(breakdown.hardCostPerSqFt)}
-                                                <span className="text-lg text-zinc-500 font-normal ml-2">/ per sqft</span>
+                                                <span className="text-lg text-zinc-500 font-normal ml-2">/ above sqft</span>
                                             </h2>
                                         </div>
 
