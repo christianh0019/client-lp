@@ -31,11 +31,10 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
     const [totalBudget, setTotalBudget] = useState<number | null>(null);
     const [landCost, setLandCost] = useState<number | null>(null);
     const [targetSqFt, setTargetSqFt] = useState<number | null>(null);
-
-    // Soft Cost States (Retained for typing compatibility, but UI removed)
-    const [hasPlans] = useState<boolean | null>(null);
-    const [hasEngineering] = useState<boolean | null>(null);
-    const [hasUtilities] = useState<boolean | null>(null);
+    // Soft Cost States
+    const [hasPlans, setHasPlans] = useState<boolean | null>(null);
+    const [hasEngineering, setHasEngineering] = useState<boolean | null>(null);
+    const [hasUtilities, setHasUtilities] = useState<boolean | null>(null);
     const [hasLand, setHasLand] = useState<boolean | null>(null);
     const [city, setCity] = useState('');
     const [marketData, setMarketData] = useState<MarketData | null>(null);
@@ -161,8 +160,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                 feasibility,
                 inputs: {
                     hasLand: hasLand === true,
-                    hasPlans: false, // Overridden for test branch
-                    hasEngineering: false, // Overridden for test branch
+                    hasPlans: hasPlans === true,
+                    hasEngineering: hasEngineering === true,
                     city,
                     name,
                     targetSqFt: targetSqFt ?? 0
@@ -192,7 +191,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                     landOwned: hasLand,
                     landCost: !hasLand ? landCost : 0,
                     targetSqFt,
-                    softCosts: { hasPlans: false, hasEngineering: false, hasUtilities: false }, // Overridden for Test Branch
+                    softCosts: { hasPlans, hasEngineering, hasUtilities },
                     breakdown,
                     feasibility
                 }
@@ -508,10 +507,66 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                             <span className="text-xs uppercase tracking-widest text-zinc-900 font-bold">Soft Cost Breakdown</span>
                                         </div>
 
-                                        {/* Questions removed for test branch (No Soft Costs) */}
-                                        <div className="text-zinc-500 italic text-xs py-4">
-                                            (Soft cost calculation bypassed for this test version)
+                                        {/* Question 1: Plans */}
+                                        <div className="flex justify-between items-center py-2 border-b border-zinc-100 last:border-0">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs text-zinc-600">Do You Have Design Plans?</span>
+                                                <button onClick={() => setViewingArticle(ARTICLES.find(a => a.id === 14) || null)} className="text-blue-400/80 hover:text-blue-500 transition-colors p-1 hover:bg-zinc-100 rounded-full">
+                                                    <HelpCircle size={14} />
+                                                </button>
+                                            </div>
+                                            <div className="flex gap-2">
+                                                <button onClick={() => { setHasPlans(true); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${hasPlans === true ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>Yes</button>
+                                                <button onClick={() => { setHasPlans(false); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${hasPlans === false ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>No</button>
+                                            </div>
                                         </div>
+
+                                        {/* Question 2: Engineering (Only if they have plans) */}
+                                        <AnimatePresence>
+                                            {hasPlans === true && (
+                                                <motion.div
+                                                    initial={{ height: 0, opacity: 0 }}
+                                                    animate={{ height: 'auto', opacity: 1 }}
+                                                    exit={{ height: 0, opacity: 0 }}
+                                                    className="overflow-hidden"
+                                                >
+                                                    <div className="flex justify-between items-center py-2 border-b border-zinc-100 last:border-0">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-xs text-zinc-600">Are Your Plans Engineered?</span>
+                                                            <button onClick={() => setViewingArticle(ARTICLES.find(a => a.id === 15) || null)} className="text-blue-400/80 hover:text-blue-500 transition-colors p-1 hover:bg-zinc-100 rounded-full">
+                                                                <HelpCircle size={14} />
+                                                            </button>
+                                                        </div>
+                                                        <div className="flex gap-2">
+                                                            <button onClick={() => { setHasEngineering(true); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${hasEngineering === true ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>Yes</button>
+                                                            <button onClick={() => { setHasEngineering(false); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${hasEngineering === false ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>No</button>
+                                                        </div>
+                                                    </div>
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
+
+                                        {/* Question 3: Utilities */}
+                                        <AnimatePresence>
+                                            {hasLand !== null && (
+                                                <motion.div
+                                                    initial={{ height: 0, opacity: 0 }}
+                                                    animate={{ height: 'auto', opacity: 1 }}
+                                                    exit={{ height: 0, opacity: 0 }}
+                                                    className="overflow-hidden"
+                                                >
+                                                    <div className="flex justify-between items-center py-2 border-b border-zinc-100 last:border-0">
+                                                        <span className="text-xs text-zinc-600">
+                                                            {hasLand ? "Is The Lot Developed (Utilities On Site)?" : "Are You Buying Land That Is Developed?"}
+                                                        </span>
+                                                        <div className="flex gap-2">
+                                                            <button onClick={() => { setHasUtilities(true); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${hasUtilities === true ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>Yes</button>
+                                                            <button onClick={() => { setHasUtilities(false); setIsCalculated(false); }} className={`px-3 py-1 text-[10px] font-bold rounded-md transition-all ${hasUtilities === false ? 'bg-slate-900 text-white' : 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200'}`}>No</button>
+                                                        </div>
+                                                    </div>
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
                                     </div>
 
                                     {/* Total Budget - Step 3 (Revealed after Land, grouped with Soft Costs for flow) */}
@@ -592,12 +647,16 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                             {/* Validation / Progress Logic */}
                             {(() => {
                                 let completed = 0;
-                                let total = 4; // Market, LandStatus, Budget, Size
+                                let total = 6; // Market, LandStatus, Plans, Utilities, Budget, Size
                                 if (hasLand === false) total += 1; // Land Cost Slider
+                                if (hasPlans) total += 1;
 
                                 if (marketData) completed++;
                                 if (hasLand !== null) completed++;
                                 if (hasLand === false && landCost !== null) completed++;
+                                if (hasPlans !== null) completed++;
+                                if (hasPlans && hasEngineering !== null) completed++;
+                                if (hasUtilities !== null) completed++;
                                 if (totalBudget !== null) completed++;
                                 if (targetSqFt !== null) completed++;
 
@@ -700,7 +759,19 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                     {/* Soft Cost Disclaimer */}
                                     <div className="text-center mt-4">
                                         <span className="inline-block px-3 py-1.5 bg-yellow-50 text-yellow-700 text-xs font-semibold rounded-lg border border-yellow-200 shadow-sm">
-                                            ⚠️ Note: This figure does not include soft costs (architecture, engineering, permits) which you should budget for separately.
+                                            ⚠️ Note: This figure does not include costs for {
+                                                [
+                                                    !hasPlans ? 'architectural plans' : null,
+                                                    !hasEngineering ? 'structural engineering' : null,
+                                                    !hasUtilities ? 'utility development' : null
+                                                ].filter(Boolean).length > 0
+                                                    ? [
+                                                        !hasPlans ? 'architectural plans' : null,
+                                                        !hasEngineering ? 'structural engineering' : null,
+                                                        !hasUtilities ? 'utility development' : null
+                                                    ].filter(Boolean).join(', ')
+                                                    : 'permits and essential soft costs'
+                                            } which you should budget for separately.
                                         </span>
                                     </div>
                                 </div>
