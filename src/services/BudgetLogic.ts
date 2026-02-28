@@ -24,14 +24,13 @@ export const calculateBudgetBreakdown = (
     totalBudget: number,
     landCost: number,
     sqFt: number,
-    inputs: SoftCostInputs
+    _inputs: SoftCostInputs
 ): BudgetBreakdown => {
     // 1. Deduct Land
     const budgetAfterLand = Math.max(0, totalBudget - landCost);
 
     // 2. Override for Test Branch: NO SOFT COSTS
     // All money (after land) goes to hard construction.
-    const softCostPct = 0;
 
     // Calculate
     const hardConstructionBudget = budgetAfterLand;

@@ -32,10 +32,10 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
     const [landCost, setLandCost] = useState<number | null>(null);
     const [targetSqFt, setTargetSqFt] = useState<number | null>(null);
 
-    // Soft Cost States
-    const [hasPlans, setHasPlans] = useState<boolean | null>(null);
-    const [hasEngineering, setHasEngineering] = useState<boolean | null>(null);
-    const [hasUtilities, setHasUtilities] = useState<boolean | null>(null);
+    // Soft Cost States (Retained for typing compatibility, but UI removed)
+    const [hasPlans] = useState<boolean | null>(null);
+    const [hasEngineering] = useState<boolean | null>(null);
+    const [hasUtilities] = useState<boolean | null>(null);
     const [hasLand, setHasLand] = useState<boolean | null>(null);
     const [city, setCity] = useState('');
     const [marketData, setMarketData] = useState<MarketData | null>(null);
