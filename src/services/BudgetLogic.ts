@@ -29,21 +29,13 @@ export const calculateBudgetBreakdown = (
     // 1. Deduct Land
     const budgetAfterLand = Math.max(0, totalBudget - landCost);
 
-    // 2. Calculate Soft Costs granularly
-    // Base (Management/Overhead): 5%
-    // Need Plans: +5%
-    // Need Engineering: +5%
-    // Need Utilities: +5%
-
-    let softCostPct = 0.05; // Base 5%
-
-    if (!inputs.hasPlans) softCostPct += 0.05;
-    if (!inputs.hasEngineering) softCostPct += 0.05;
-    if (!inputs.hasUtilities) softCostPct += 0.05;
+    // 2. Override for Test Branch: NO SOFT COSTS
+    // All money (after land) goes to hard construction.
+    const softCostPct = 0;
 
     // Calculate
-    const hardConstructionBudget = budgetAfterLand / (1 + softCostPct);
-    const softCostEstimate = budgetAfterLand - hardConstructionBudget;
+    const hardConstructionBudget = budgetAfterLand;
+    const softCostEstimate = 0;
 
     // 3. Per Sq Ft
     const hardCostPerSqFt = sqFt > 0 ? hardConstructionBudget / sqFt : 0;
