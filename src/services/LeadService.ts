@@ -18,15 +18,23 @@ export interface LeadPayload {
     project: any; // Keeping loose to allow flexibility, or import BudgetBreakdown type
 }
 
+const HOMESTEAD_GHL_URL = 'https://services.leadconnectorhq.com/hooks/cG3cesDKIajoyQPNPYZK/webhook-trigger/61e5d2ad-bff6-4dda-afe3-89b988885e8a';
+
 export class LeadService {
     /**
-     * Submits lead data. Homestead leads go straight to BluBuilder through this
-     * site's own /api/lead function (no GoHighLevel). Other clients keep their
-     * configured webhook.
+     * Submits lead data. Homestead leads go to BluBuilder (through this site's
+     * own /api/lead function) and to GoHighLevel, alongside each other, and
+     * neither send blocks the other. Other clients keep their configured
+     * webhook.
      */
     static async submitLead(client: ClientConfig, payload: LeadPayload): Promise<boolean> {
         if (client.id === 'homestead' || client.name.toLowerCase().includes('homestead')) {
-            return LeadService.sendToBluBuilder(payload);
+            const results = await Promise.allSettled([
+                LeadService.sendToBluBuilder(payload),
+                LeadService.postJson(HOMESTEAD_GHL_URL, { ...payload, ...getAttribution() }),
+            ]);
+            // The lead landed if at least one system accepted it.
+            return results.some(r => r.status === 'fulfilled' && r.value === true);
         }
 
         const url = client.webhookUrl;
@@ -67,6 +75,21 @@ export class LeadService {
         } catch (error: any) {
             console.error("LeadService: Direct Submission Network/CORS Error", error);
             throw error;
+        }
+    }
+
+    private static async postJson(url: string, body: unknown): Promise<boolean> {
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                keepalive: true,
+            });
+            return response.ok;
+        } catch (error) {
+            console.error(`LeadService: POST to ${url} failed`, error);
+            return false;
         }
     }
 
