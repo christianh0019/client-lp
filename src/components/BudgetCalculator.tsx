@@ -10,6 +10,7 @@ import { PixelService } from '../services/PixelService';
 
 import { ReportGenerator, type GeneratedReport } from '../services/ReportGenerator';
 import { LeadService } from '../services/LeadService';
+import { getAttribution } from '../services/attribution';
 
 interface BudgetCalculatorProps {
     initialClient?: ClientConfig | null;
@@ -201,7 +202,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                     softCosts: { hasPlans, hasEngineering, hasUtilities },
                     breakdown,
                     feasibility
-                }
+                },
+                ...getAttribution()
             };
 
             // --- Webhook Submission ---
