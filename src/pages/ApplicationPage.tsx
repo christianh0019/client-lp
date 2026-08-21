@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { type ClientConfig } from '../config/clients';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
-import { getAttribution } from '../services/attribution';
+import { LeadService, type LeadPayload } from '../services/LeadService';
 
 interface ApplicationPageProps {
     client: ClientConfig;
@@ -32,28 +32,28 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({ client }) => {
 
         setIsSubmitting(true);
 
-        const payload = {
+        const isHomestead = client.id === 'homestead' || client.name.toLowerCase().includes('homestead');
+
+        const payload: LeadPayload = {
             client: client.name,
             source: 'Application Funnel', // Discriminator
             timestamp: new Date().toISOString(),
-            contact: { name, email, phone },
-            application: {
+            is_qualified: true,
+            quality_tier: 'Qualified',
+            contact: { name, email, phone, agreedToTerms: true },
+            sales_note: `Application: ${projectDesc || 'No description given'}. Timeline: ${timeline || 'not stated'}. Budget: ${budget || 'not stated'}.`,
+            project: {
                 projectDescription: projectDesc,
                 timeline: timeline,
                 budgetRange: budget
-            },
-            ...getAttribution()
+            }
         };
 
         try {
-            if (client.webhookUrl) {
-                const response = await fetch(client.webhookUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+            if (client.webhookUrl || isHomestead) {
+                const ok = await LeadService.submitLead(client, payload);
 
-                if (response.ok) {
+                if (ok) {
                     setIsSuccess(true);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
