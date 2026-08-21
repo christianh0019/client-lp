@@ -8,6 +8,7 @@ import { TimelineGenerator } from './pages/TimelineGenerator';
 import { AirtableService } from './services/AirtableService';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { AIRTABLE_CONSTANTS } from './config/constants';
+import { captureAttribution } from './services/attribution';
 
 function App() {
   const { pathname } = useLocation();
@@ -15,6 +16,10 @@ function App() {
 
   const [client, setClient] = useState<ClientConfig | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    captureAttribution();
+  }, []);
 
   useEffect(() => {
     const loadClient = async () => {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { type ClientConfig } from '../config/clients';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
+import { getAttribution } from '../services/attribution';
 
 interface ApplicationPageProps {
     client: ClientConfig;
@@ -40,7 +41,8 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({ client }) => {
                 projectDescription: projectDesc,
                 timeline: timeline,
                 budgetRange: budget
-            }
+            },
+            ...getAttribution()
         };
 
         try {
