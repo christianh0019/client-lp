@@ -1,6 +1,7 @@
 
 import type { ClientConfig } from '../config/clients';
 import { getAttribution } from './attribution';
+import { SMS_CONSENT_RECORD } from '../components/SmsConsent';
 
 export interface LeadPayload {
     client: string;
@@ -13,6 +14,8 @@ export interface LeadPayload {
         email: string;
         phone: string;
         agreedToTerms: boolean;
+        // Homestead's text message consent box. Undefined on pages without it.
+        smsConsent?: boolean;
     };
     sales_note: string;
     project: any; // Keeping loose to allow flexibility, or import BudgetBreakdown type
@@ -116,6 +119,11 @@ export class LeadService {
             is_qualified: payload.is_qualified,
             quality_tier: payload.quality_tier,
             city: payload.project?.city || undefined,
+            // BluBuilder reads sms_consent as "yes" or "no".
+            ...(payload.contact.smsConsent === undefined ? {} : {
+                sms_consent: payload.contact.smsConsent ? 'yes' : 'no',
+                ...(payload.contact.smsConsent ? { sms_consent_text: SMS_CONSENT_RECORD } : {}),
+            }),
             ...getAttribution(),
         };
 

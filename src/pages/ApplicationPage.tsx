@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { type ClientConfig } from '../config/clients';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { LeadService, type LeadPayload } from '../services/LeadService';
+import { SmsConsent } from '../components/SmsConsent';
 
 interface ApplicationPageProps {
     client: ClientConfig;
@@ -15,6 +16,8 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({ client }) => {
     const [projectDesc, setProjectDesc] = useState('');
     const [timeline, setTimeline] = useState('');
     const [budget, setBudget] = useState('');
+    const [smsConsent, setSmsConsent] = useState(false);
+    const isHomestead = client.id === 'homestead' || client.name.toLowerCase().includes('homestead');
 
     // UI State
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,15 +35,13 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({ client }) => {
 
         setIsSubmitting(true);
 
-        const isHomestead = client.id === 'homestead' || client.name.toLowerCase().includes('homestead');
-
         const payload: LeadPayload = {
             client: client.name,
             source: 'Application Funnel', // Discriminator
             timestamp: new Date().toISOString(),
             is_qualified: true,
             quality_tier: 'Qualified',
-            contact: { name, email, phone, agreedToTerms: true },
+            contact: { name, email, phone, agreedToTerms: true, ...(isHomestead ? { smsConsent } : {}) },
             sales_note: `Application: ${projectDesc || 'No description given'}. Timeline: ${timeline || 'not stated'}. Budget: ${budget || 'not stated'}.`,
             project: {
                 projectDescription: projectDesc,
@@ -128,6 +129,9 @@ export const ApplicationPage: React.FC<ApplicationPageProps> = ({ client }) => {
                             />
                         </div>
                     </div>
+                    {isHomestead && (
+                        <SmsConsent id="application-sms" checked={smsConsent} onChange={setSmsConsent} />
+                    )}
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-zinc-700">Email Address</label>
                         <input

@@ -11,6 +11,7 @@ import { PixelService } from '../services/PixelService';
 import { ReportGenerator, type GeneratedReport } from '../services/ReportGenerator';
 import { LeadService } from '../services/LeadService';
 import { getAttribution } from '../services/attribution';
+import { SmsConsent } from './SmsConsent';
 
 interface BudgetCalculatorProps {
     initialClient?: ClientConfig | null;
@@ -46,6 +47,8 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
     const [agreedToTerms, setAgreedToTerms] = useState(false);
+    const [smsConsent, setSmsConsent] = useState(false);
+    const isHomestead = client.id === 'homestead' || client.name.toLowerCase().includes('homestead');
 
     // UI State
     const [isLoadingMarket, setIsLoadingMarket] = useState(false);
@@ -184,7 +187,7 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                 timestamp: new Date().toISOString(),
                 is_qualified: qualified,
                 quality_tier: qualified ? 'Qualified' : 'NurtureOnly',
-                contact: { name, email, phone, agreedToTerms },
+                contact: { name, email, phone, agreedToTerms, ...(isHomestead ? { smsConsent } : {}) },
                 sales_note: salesNote,
                 project: {
                     city,
@@ -1040,6 +1043,10 @@ export const BudgetCalculator: React.FC<BudgetCalculatorProps> = ({ initialClien
                                         value={phone}
                                         onChange={(e) => setPhone(e.target.value)}
                                     />
+
+                                    {isHomestead && (
+                                        <SmsConsent id="calc-sms" checked={smsConsent} onChange={setSmsConsent} />
+                                    )}
 
                                     <div className="pt-2">
                                         <label className="flex items-start gap-3 cursor-pointer group">
